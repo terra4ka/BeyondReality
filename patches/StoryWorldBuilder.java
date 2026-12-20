@@ -242,12 +242,12 @@ public final class StoryWorldBuilder {
             }
 
             ProgressionManager.setStoryFlag(serverPlayer, flag, "true");
-            serverPlayer.method_64398(Component.literal(label));
+            serverPlayer.sendSystemMessage(Component.literal(label));
             if (save.hasFlagValue("signal_anchor_1", "true")
                 && save.hasFlagValue("signal_anchor_2", "true")
                 && save.hasFlagValue("signal_anchor_3", "true")) {
                 ProgressionManager.setStoryFlag(serverPlayer, "beacon_reactivated", "true");
-                serverPlayer.method_64398(Component.literal("Маяк ожил. Вернись к Наблюдателю."));
+                serverPlayer.sendSystemMessage(Component.literal("Маяк ожил. Вернись к Наблюдателю."));
             }
             return InteractionResult.PASS;
         });
