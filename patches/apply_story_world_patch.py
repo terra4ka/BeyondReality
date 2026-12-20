@@ -30,7 +30,7 @@ def main() -> None:
         source = source.replace(anchor, anchor + "\n" + import_line, 1)
 
     command_anchor = '.then(Commands.literal("status").executes(BeyondRealityCommands::showStatus))'
-    command_line = '.then(class_2170.method_9247("start").executes(ctx -> StoryWorldBuilder.start(dispatcher, ctx)))'
+    command_line = '.then(Commands.literal("start").executes(ctx -> StoryWorldBuilder.start(dispatcher, ctx)))'
     if command_line not in source:
         if command_anchor not in source:
             raise SystemExit("Could not find Mojang-mapped /br status registration anchor")
