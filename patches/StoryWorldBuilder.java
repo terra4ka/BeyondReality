@@ -2,18 +2,21 @@ package com.beyondreality.world;
 
 import com.beyondreality.cinematic.CinematicManager;
 import com.beyondreality.progression.ProgressionManager;
+import com.beyondreality.quest.QuestManager;
+import com.beyondreality.npc.StoryNpcEntity;
 import com.beyondreality.save.StorySaveData;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.List;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.minecraft.class_1268;
-import net.minecraft.class_1269;
-import net.minecraft.class_2168;
-import net.minecraft.class_2338;
-import net.minecraft.class_2561;
-import net.minecraft.class_3222;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Creates the curated Chapter 1 map inside a fresh, dedicated Minecraft save.
@@ -183,56 +186,71 @@ public final class StoryWorldBuilder {
     }
 
     public static void registerInteractionEvents() {
-        UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
-            if (world.method_8608() || hand != class_1268.field_5808 || !(player instanceof class_3222 serverPlayer)) {
-                return class_1269.field_5811;
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (world.isClientSide() || hand != InteractionHand.MAIN_HAND
+                || !(player instanceof ServerPlayer serverPlayer)
+                || !(entity instanceof StoryNpcEntity npc)
+                || !"beyondreality:observer".equals(npc.getProfileId())) {
+                return InteractionResult.PASS;
             }
 
-            class_2338 pos = hitResult.method_17777();
+            StorySaveData save = StorySaveData.get(serverPlayer.serverLevel().getServer());
+            if (save.isQuestActive(QUEST_ID) && save.hasFlagValue("beacon_reactivated", "true")) {
+                QuestManager.advanceObjective(serverPlayer, QUEST_ID, "return_to_observer", 1);
+            }
+            return InteractionResult.PASS;
+        });
+
+        UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
+            if (world.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer serverPlayer)) {
+                return InteractionResult.PASS;
+            }
+
+            BlockPos pos = hitResult.getBlockPos();
             String flag = null;
             String label = null;
-            if (pos.method_10263() == -6 && pos.method_10264() == 65 && pos.method_10260() == 0) {
+            if (pos.getX() == -6 && pos.getY() == 65 && pos.getZ() == 0) {
                 flag = "signal_anchor_1";
                 label = "Западный узел синхронизирован.";
-            } else if (pos.method_10263() == 6 && pos.method_10264() == 65 && pos.method_10260() == 0) {
+            } else if (pos.getX() == 6 && pos.getY() == 65 && pos.getZ() == 0) {
                 flag = "signal_anchor_2";
                 label = "Восточный узел синхронизирован.";
-            } else if (pos.method_10263() == 0 && pos.method_10264() == 65 && pos.method_10260() == -6) {
+            } else if (pos.getX() == 0 && pos.getY() == 65 && pos.getZ() == -6) {
                 flag = "signal_anchor_3";
                 label = "Северный узел синхронизирован.";
             }
 
             if (flag == null) {
-                return class_1269.field_5811;
+                return InteractionResult.PASS;
             }
 
-            StorySaveData save = StorySaveData.get(serverPlayer.method_51469().method_8503());
+            StorySaveData save = StorySaveData.get(serverPlayer.serverLevel().getServer());
             if (!save.isQuestActive(QUEST_ID) || save.hasFlagValue(flag, "true")) {
-                return class_1269.field_5811;
+                return InteractionResult.PASS;
             }
 
             ProgressionManager.setStoryFlag(serverPlayer, flag, "true");
-            serverPlayer.method_64398(class_2561.method_43470(label));
+            serverPlayer.method_64398(Component.literal(label));
             if (save.hasFlagValue("signal_anchor_1", "true")
                 && save.hasFlagValue("signal_anchor_2", "true")
                 && save.hasFlagValue("signal_anchor_3", "true")) {
                 ProgressionManager.setStoryFlag(serverPlayer, "beacon_reactivated", "true");
-                serverPlayer.method_64398(class_2561.method_43470("Маяк ожил. Вернись к Наблюдателю."));
+                serverPlayer.method_64398(Component.literal("Маяк ожил. Вернись к Наблюдателю."));
             }
-            return class_1269.field_5811;
+            return InteractionResult.PASS;
         });
     }
 
     public static int start(
-        CommandDispatcher<class_2168> dispatcher,
-        CommandContext<class_2168> context
+        CommandDispatcher<CommandSourceStack> dispatcher,
+        CommandContext<CommandSourceStack> context
     ) throws CommandSyntaxException {
-        class_3222 player = context.getSource().method_9207();
-        StorySaveData save = StorySaveData.get(player.method_51469().method_8503());
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        StorySaveData save = StorySaveData.get(player.serverLevel().getServer());
 
         if (save.hasFlagValue(WORLD_FLAG, "true")) {
-            context.getSource().method_9226(
-                () -> class_2561.method_43470("Сюжетная карта уже создана в этом сохранении. Создай новое сохранение для нового прохождения."),
+            context.getSource().sendSuccess(
+                () -> Component.literal("Сюжетная карта уже создана в этом сохранении. Создай новое сохранение для нового прохождения."),
                 false
             );
             return 0;
@@ -283,8 +301,8 @@ public final class StoryWorldBuilder {
         save.setFlag("chapter1_started", "true");
         CinematicManager.startScene(player, "beyondreality:chapter1_intro");
 
-        context.getSource().method_9226(
-            () -> class_2561.method_43470("Глава 1 запущена. После вступительной сцены поговори с Наблюдателем у лагеря."),
+        context.getSource().sendSuccess(
+            () -> Component.literal("Глава 1 запущена. После вступительной сцены поговори с Наблюдателем у лагеря."),
             false
         );
         return 1;
