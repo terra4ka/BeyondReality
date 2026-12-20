@@ -29,12 +29,12 @@ def main() -> None:
             raise SystemExit("Could not find import anchor in BeyondRealityCommands.java")
         source = source.replace(anchor, anchor + "\n" + import_line, 1)
 
-    command_anchor = '.then(Commands.literal("status").executes(BeyondRealityCommands::showStatus))'
+    command_anchor = '.then(Commands.literal("status")'
     command_line = '.then(Commands.literal("start").executes(ctx -> StoryWorldBuilder.start(dispatcher, ctx)))'
     if command_line not in source:
         if command_anchor not in source:
             raise SystemExit("Could not find Mojang-mapped /br status registration anchor")
-        source = source.replace(command_anchor, command_line + "\n                " + command_anchor, 1)
+        source = source.replace(command_anchor, command_line + "\\n                " + command_anchor, 1)
     commands.write_text(source, encoding="utf-8")
 
     builder_source = Path(__file__).with_name("StoryWorldBuilder.java")
@@ -132,7 +132,7 @@ def main() -> None:
             }
         ]
     }
-    dialogue_path.write_text(json.dumps(dialogue, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    dialogue_path.write_text(json.dumps(dialogue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
     cinematic_path = find_one(project, "chapter1_intro.json")
@@ -140,19 +140,19 @@ def main() -> None:
     cinematic["musicSoundId"] = ""
     for step in cinematic.get("steps", []):
         step["voiceSoundId"] = ""
-    cinematic_path.write_text(json.dumps(cinematic, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    cinematic_path.write_text(json.dumps(cinematic, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     location_path = find_one(project, "rift_edge.json")
     location = json.loads(location_path.read_text(encoding="utf-8"))
     location["ambientMusicId"] = ""
-    location_path.write_text(json.dumps(location, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    location_path.write_text(json.dumps(location, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     # All dialogue remains subtitled; remove unavailable voice assets.
     for json_path in project.rglob("intro_stranger.json"):
         dialog_data = json.loads(json_path.read_text(encoding="utf-8"))
         for node in dialog_data.get("nodes", {}).values():
             node["voiceSoundId"] = ""
-        json_path.write_text(json.dumps(dialog_data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        json_path.write_text(json.dumps(dialog_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print(f"Patched command registration: {commands}")
     print(f"Added story map builder: {target}")
