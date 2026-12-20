@@ -253,6 +253,24 @@ public final class StoryWorldBuilder {
         });
     }
 
+    private static int executeCommands(
+        CommandDispatcher<CommandSourceStack> dispatcher,
+        CommandSourceStack source,
+        List<String> commands
+    ) {
+        int skipped = 0;
+        for (String command : commands) {
+            try {
+                dispatcher.execute(command, source);
+            } catch (CommandSyntaxException ignored) {
+                // Existing target blocks make vanilla /fill and /setblock fail with a no-change
+                // exception. This is harmless: continue constructing the rest of the story map.
+                skipped++;
+            }
+        }
+        return skipped;
+    }
+
     public static int start(
         CommandDispatcher<CommandSourceStack> dispatcher,
         CommandContext<CommandSourceStack> context
@@ -268,53 +286,34 @@ public final class StoryWorldBuilder {
             return 0;
         }
 
-        for (String command : BUILD_COMMANDS) {
-            dispatcher.execute(command, context.getSource());
-        }
-
-        dispatcher.execute("setworldspawn 0 65 36", context.getSource());
-        dispatcher.execute("spawnpoint @s 0 65 36", context.getSource());
-        dispatcher.execute("tp @s 0.5 65 36.5 180 0", context.getSource());
-        dispatcher.execute(
-            "summon beyondreality:story_npc 3.5 65 34.5 {ProfileId:\"beyondreality:observer\"}",
-            context.getSource()
-        );
-        dispatcher.execute("give @s compass 1", context.getSource());
-        dispatcher.execute("give @s torch 8", context.getSource());
-        dispatcher.execute("give @s cooked_beef 6", context.getSource());
-        dispatcher.execute("time set midnight", context.getSource());
-        dispatcher.execute("weather rain 1000000", context.getSource());
-        dispatcher.execute("gamerule doDaylightCycle false", context.getSource());
-        dispatcher.execute("gamerule doWeatherCycle false", context.getSource());
-        dispatcher.execute("gamerule doFireTick false", context.getSource());
-        dispatcher.execute("title @s times 20 90 30", context.getSource());
-        dispatcher.execute(
-            "title @s title {\"text\":\"ЗА ГРАНЬЮ РЕАЛЬНОСТИ\",\"color\":\"dark_purple\",\"bold\":true}",
-            context.getSource()
-        );
-        dispatcher.execute(
-            "title @s subtitle {\"text\":\"Глава I — Пробуждение за гранью\",\"color\":\"gray\"}",
-            context.getSource()
-        );
-        dispatcher.execute(
+        int skippedCommands = executeCommands(dispatcher, context.getSource(), BUILD_COMMANDS);
+        skippedCommands += executeCommands(dispatcher, context.getSource(), List.of(
+            "setworldspawn 0 65 36",
+            "spawnpoint @s 0 65 36",
+            "tp @s 0.5 65 36.5 180 0",
+            "summon beyondreality:story_npc 3.5 65 34.5 {ProfileId:\\"beyondreality:observer\\"}",
+            "give @s compass 1",
+            "give @s torch 8",
+            "give @s cooked_beef 6",
+            "time set midnight",
+            "weather rain 1000000",
+            "gamerule doDaylightCycle false",
+            "gamerule doWeatherCycle false",
+            "gamerule doFireTick false",
+            "title @s times 20 90 30",
+            "title @s title {\\"text\\":\\"ЗА ГРАНЬЮ РЕАЛЬНОСТИ\\",\\"color\\":\\"dark_purple\\",\\"bold\\":true}",
+            "title @s subtitle {\\"text\\":\\"Глава I — Пробуждение за гранью\\",\\"color\\":\\"gray\\"}",
             "playsound minecraft:ambient.cave ambient @s 0 65 36 0.8 0.65",
-            context.getSource()
-        );
-        dispatcher.execute(
             "playsound minecraft:block.beacon.ambient ambient @s 0 65 0 0.65 0.7",
-            context.getSource()
-        );
-        dispatcher.execute(
-            "particle minecraft:reverse_portal 0 66 0 2 2 2 0.08 120 force",
-            context.getSource()
-        );
+            "particle minecraft:reverse_portal 0 66 0 2 2 2 0.08 120 force"
+        ));
 
         save.setFlag(WORLD_FLAG, "true");
         save.setFlag("chapter1_started", "true");
         CinematicManager.startScene(player, "beyondreality:chapter1_intro");
 
         context.getSource().sendSuccess(
-            () -> Component.literal("Глава 1 запущена. После вступительной сцены поговори с Наблюдателем у лагеря."),
+            () -> Component.literal("Глава 1 запущена. После вступительной сцены поговори с Наблюдателем у лагеря. Пропущено команд без изменений: " + skippedCommands),
             false
         );
         return 1;
