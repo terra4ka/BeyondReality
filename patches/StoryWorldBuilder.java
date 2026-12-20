@@ -195,7 +195,7 @@ public final class StoryWorldBuilder {
                 return InteractionResult.PASS;
             }
 
-            StorySaveData save = StorySaveData.get(serverPlayer.serverLevel().getServer());
+            StorySaveData save = StorySaveData.get(serverPlayer.level().getServer());
             if (save.isQuestActive(QUEST_ID) && save.hasFlagValue("beacon_reactivated", "true")) {
                 QuestManager.advanceObjective(serverPlayer, QUEST_ID, "return_to_observer", 1);
             }
@@ -208,7 +208,7 @@ public final class StoryWorldBuilder {
             }
 
             BlockPos pos = hitResult.getBlockPos();
-            StorySaveData storySave = StorySaveData.get(serverPlayer.serverLevel().getServer());
+            StorySaveData storySave = StorySaveData.get(serverPlayer.level().getServer());
             if (pos.getX() == 8 && pos.getY() == 65 && pos.getZ() == -30) {
                 if (storySave.isQuestActive("beyondreality:side_echo_signal")
                     && storySave.hasFlagValue("station_investigation_started", "true")
@@ -258,7 +258,7 @@ public final class StoryWorldBuilder {
         CommandContext<CommandSourceStack> context
     ) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
-        StorySaveData save = StorySaveData.get(player.serverLevel().getServer());
+        StorySaveData save = StorySaveData.get(player.level().getServer());
 
         if (save.hasFlagValue(WORLD_FLAG, "true")) {
             context.getSource().sendSuccess(
