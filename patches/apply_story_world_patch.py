@@ -29,11 +29,11 @@ def main() -> None:
             raise SystemExit("Could not find import anchor in BeyondRealityCommands.java")
         source = source.replace(anchor, anchor + "\n" + import_line, 1)
 
-    command_anchor = '.then(class_2170.method_9247("status").executes(BeyondRealityCommands::showStatus))'
+    command_anchor = '.then(Commands.literal("status").executes(BeyondRealityCommands::showStatus))'
     command_line = '.then(class_2170.method_9247("start").executes(ctx -> StoryWorldBuilder.start(dispatcher, ctx)))'
     if command_line not in source:
         if command_anchor not in source:
-            raise SystemExit("Could not find /br status registration anchor. Source excerpt:\\n" + "\\n".join(line for line in source.splitlines() if "dispatcher.register" in line or "literal(\\\"br\\\")" in line or "\\\"status\\\"" in line or "CommandManager.literal" in line) + "\\nHEAD:\\n" + source[:1800])
+            raise SystemExit("Could not find Mojang-mapped /br status registration anchor")
         source = source.replace(command_anchor, command_line + "\n                " + command_anchor, 1)
     commands.write_text(source, encoding="utf-8")
 
@@ -66,20 +66,21 @@ def main() -> None:
         ("activate_anchor_1", "Активировать западный узел маяка", "signal_anchor_1"),
         ("activate_anchor_2", "Активировать восточный узел маяка", "signal_anchor_2"),
         ("activate_anchor_3", "Активировать северный узел маяка", "signal_anchor_3"),
+        ("return_to_observer", "Вернуться к Наблюдателю", "beyondreality:observer"),
     ]
     for objective_id, description, target_flag in anchors:
         if objective_id not in existing:
             objectives.append({
                 "id": objective_id,
-                "type": "TRIGGER_FLAG",
+                "type": "TALK_TO_NPC" if objective_id == "return_to_observer" else "TRIGGER_FLAG",
                 "description": description,
                 "target": target_flag,
                 "requiredCount": 1,
             })
     quest["objectives"] = objectives
     quest["description"] = (
-        "Поговорите с Наблюдателем, доберитесь до Края Разлома "
-        "и активируйте три узла повреждённого маяка."
+        "Поговорите с Наблюдателем, доберитесь до Края Разлома, "
+        "активируйте три узла повреждённого маяка и вернитесь к нему."
     )
     quest_path.write_text(json.dumps(quest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -95,7 +96,63 @@ def main() -> None:
             "Наблюдатель: «Найди три узла по краю кратера и активируй каждый. "
             "Тогда маяк покажет источник сигнала.»"
         )
-    dialogue_path.write_text(json.dumps(dialogue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    dialogue["entryNodeId"] = "entry_after_signal"
+    dialogue.setdefault("nodes", {})
+    dialogue["nodes"]["entry_after_signal"] = {
+        "text": "Маяк ответил. Это был не случайный импульс — кто-то передал сигнал уже после закрытия «Тихого контура».",
+        "subtitle": "Наблюдатель: «Кто-то передал сигнал уже после закрытия Тихого контура...»",
+        "voiceSoundId": "",
+        "subtitleDurationTicks": 100,
+        "conditions": [{"type": "FLAG_EQUALS", "key": "beacon_reactivated", "value": "true"}],
+        "fallbackNodeId": "entry_router",
+        "options": [
+            {
+                "id": "ask_about_signal",
+                "text": "Кто мог отправить этот сигнал?",
+                "nextNodeId": "signal_explanation",
+                "conditions": [],
+                "actions": [{"type": "SET_FLAG", "key": "asked_about_signal", "value": "true"}]
+            }
+        ]
+    }
+    dialogue["nodes"]["signal_explanation"] = {
+        "text": "Не знаю. Но источник находится в старой исследовательской станции. Там остались журналы эксперимента. Принеси запись с терминала — тогда мы поймём, что именно ответило.",
+        "subtitle": "Наблюдатель: «Источник в старой исследовательской станции. Там остались журналы эксперимента.»",
+        "voiceSoundId": "",
+        "subtitleDurationTicks": 110,
+        "conditions": [],
+        "fallbackNodeId": "",
+        "options": [
+            {
+                "id": "go_to_station",
+                "text": "Я проверю станцию.",
+                "nextNodeId": "",
+                "conditions": [],
+                "actions": [{"type": "SET_FLAG", "key": "station_investigation_started", "value": "true"}]
+            }
+        ]
+    }
+    dialogue_path.write_text(json.dumps(dialogue, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+
+
+    cinematic_path = find_one(project, "chapter1_intro.json")
+    cinematic = json.loads(cinematic_path.read_text(encoding="utf-8"))
+    cinematic["musicSoundId"] = ""
+    for step in cinematic.get("steps", []):
+        step["voiceSoundId"] = ""
+    cinematic_path.write_text(json.dumps(cinematic, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+
+    location_path = find_one(project, "rift_edge.json")
+    location = json.loads(location_path.read_text(encoding="utf-8"))
+    location["ambientMusicId"] = ""
+    location_path.write_text(json.dumps(location, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+
+    # All dialogue remains subtitled; remove unavailable voice assets.
+    for json_path in project.rglob("intro_stranger.json"):
+        dialog_data = json.loads(json_path.read_text(encoding="utf-8"))
+        for node in dialog_data.get("nodes", {}).values():
+            node["voiceSoundId"] = ""
+        json_path.write_text(json.dumps(dialog_data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
 
     print(f"Patched command registration: {commands}")
     print(f"Added story map builder: {target}")
