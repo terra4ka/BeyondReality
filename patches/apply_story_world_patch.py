@@ -33,7 +33,7 @@ def main() -> None:
     command_line = '.then(class_2170.method_9247("start").executes(ctx -> StoryWorldBuilder.start(dispatcher, ctx)))'
     if command_line not in source:
         if command_anchor not in source:
-            raise SystemExit("Could not find /br status registration anchor")
+            raise SystemExit("Could not find /br status registration anchor. Source excerpt:\\n" + "\\n".join(line for line in source.splitlines() if "dispatcher.register" in line or "literal(\\\"br\\\")" in line or "\\\"status\\\"" in line or "CommandManager.literal" in line) + "\\nHEAD:\\n" + source[:1800])
         source = source.replace(command_anchor, command_line + "\n                " + command_anchor, 1)
     commands.write_text(source, encoding="utf-8")
 
