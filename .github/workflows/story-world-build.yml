@@ -1,0 +1,47 @@
+name: Build BeyondReality Story World
+
+on:
+  push:
+    branches: ["ci/story-world-v1"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.2.1"
+
+      - name: Extract project archive
+        run: |
+          unzip -q BeyondReality-1.21.11-Stage1-reviewfix.zip -d extracted
+          test -f extracted/BeyondReality/build.gradle
+
+      - name: Apply story-world upgrade
+        run: python3 patches/apply_story_world_patch.py extracted/BeyondReality
+
+      - name: Build mod
+        working-directory: extracted/BeyondReality
+        run: gradle build --no-daemon --stacktrace
+
+      - name: Upload build artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BeyondReality-storyworld-build
+          path: extracted/BeyondReality/build/libs/*.jar
+          if-no-files-found: error
