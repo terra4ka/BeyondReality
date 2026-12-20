@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -28,13 +28,19 @@ jobs:
         with:
           gradle-version: "9.2.1"
 
+      - name: Extract project archive
+        run: |
+          unzip -q BeyondReality-1.21.11-Stage1-reviewfix.zip -d extracted
+          test -f extracted/BeyondReality/build.gradle
+
       - name: Build mod
-        run: gradle build --no-daemon
+        working-directory: extracted/BeyondReality
+        run: gradle build --no-daemon --stacktrace
 
       - name: Upload build artifacts
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: BeyondReality-build
-          path: build/libs/*.jar
+          path: extracted/BeyondReality/build/libs/*.jar
           if-no-files-found: error
