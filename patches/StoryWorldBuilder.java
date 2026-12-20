@@ -89,7 +89,7 @@ public final class StoryWorldBuilder {
 
         // Fractured beacon crater and its three interactive signal anchors.
         "fill -10 64 -10 10 64 10 polished_blackstone_bricks",
-        "fill -7 60 -7 7 63 7 air",
+        "fill -7 60 -7 7 64 7 air",
         "fill -7 59 -7 7 59 7 crying_obsidian",
         "fill -5 59 -5 5 59 5 amethyst_block",
         "fill -2 59 -2 2 59 2 crying_obsidian",
@@ -100,12 +100,12 @@ public final class StoryWorldBuilder {
         "setblock 0 63 0 end_rod",
         "setblock 0 62 0 end_rod",
         "setblock 0 61 0 end_rod",
-        "setblock -6 64 0 crying_obsidian",
-        "setblock 6 64 0 amethyst_block",
-        "setblock 0 64 -6 calcite",
-        "setblock -6 65 0 polished_blackstone_button[face=floor,facing=north]",
-        "setblock 6 65 0 polished_blackstone_button[face=floor,facing=south]",
-        "setblock 0 65 -6 polished_blackstone_button[face=floor,facing=east]",
+        "setblock -8 64 0 crying_obsidian",
+        "setblock 8 64 0 amethyst_block",
+        "setblock 0 64 -8 calcite",
+        "setblock -8 65 0 polished_blackstone_button[face=floor,facing=north]",
+        "setblock 8 65 0 polished_blackstone_button[face=floor,facing=south]",
+        "setblock 0 65 -8 polished_blackstone_button[face=floor,facing=east]",
         "setblock -9 65 0 soul_lantern",
         "setblock 9 65 0 soul_lantern",
         "setblock 0 65 -9 soul_lantern",
@@ -129,6 +129,7 @@ public final class StoryWorldBuilder {
         "fill -3 65 -34 3 65 -34 polished_blackstone",
         "setblock -7 65 -30 smithing_table",
         "setblock 7 65 -30 lectern",
+        "setblock 8 65 -30 polished_blackstone_button[face=floor,facing=west]",
         "setblock 0 65 -35 beacon",
         "setblock 0 66 -35 lightning_rod",
         "setblock -9 65 -24 barrel",
@@ -207,15 +208,26 @@ public final class StoryWorldBuilder {
             }
 
             BlockPos pos = hitResult.getBlockPos();
+            StorySaveData storySave = StorySaveData.get(serverPlayer.serverLevel().getServer());
+            if (pos.getX() == 8 && pos.getY() == 65 && pos.getZ() == -30) {
+                if (storySave.isQuestActive("beyondreality:side_echo_signal")
+                    && storySave.hasFlagValue("station_investigation_started", "true")
+                    && !storySave.hasFlagValue("echo_decoded", "true")) {
+                    ProgressionManager.setStoryFlag(serverPlayer, "echo_decoded", "true");
+                    serverPlayer.sendSystemMessage(Component.literal("Запись расшифрована. В архиве обнаружена передача после закрытия эксперимента."));
+                }
+                return InteractionResult.PASS;
+            }
+
             String flag = null;
             String label = null;
-            if (pos.getX() == -6 && pos.getY() == 65 && pos.getZ() == 0) {
+            if (pos.getX() == -8 && pos.getY() == 65 && pos.getZ() == 0) {
                 flag = "signal_anchor_1";
                 label = "Западный узел синхронизирован.";
-            } else if (pos.getX() == 6 && pos.getY() == 65 && pos.getZ() == 0) {
+            } else if (pos.getX() == 8 && pos.getY() == 65 && pos.getZ() == 0) {
                 flag = "signal_anchor_2";
                 label = "Восточный узел синхронизирован.";
-            } else if (pos.getX() == 0 && pos.getY() == 65 && pos.getZ() == -6) {
+            } else if (pos.getX() == 0 && pos.getY() == 65 && pos.getZ() == -8) {
                 flag = "signal_anchor_3";
                 label = "Северный узел синхронизирован.";
             }
@@ -224,7 +236,7 @@ public final class StoryWorldBuilder {
                 return InteractionResult.PASS;
             }
 
-            StorySaveData save = StorySaveData.get(serverPlayer.serverLevel().getServer());
+            StorySaveData save = storySave;
             if (!save.isQuestActive(QUEST_ID) || save.hasFlagValue(flag, "true")) {
                 return InteractionResult.PASS;
             }
