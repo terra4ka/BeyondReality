@@ -34,7 +34,7 @@ def main() -> None:
     if command_line not in source:
         if command_anchor not in source:
             raise SystemExit("Could not find Mojang-mapped /br status registration anchor")
-        source = source.replace(command_anchor, command_line + "\\n                " + command_anchor, 1)
+        source = source.replace(command_anchor, command_line + "\n                " + command_anchor, 1)
     commands.write_text(source, encoding="utf-8")
 
     builder_source = Path(__file__).with_name("StoryWorldBuilder.java")
